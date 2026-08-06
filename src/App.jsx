@@ -2,38 +2,137 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import './App.css'
-import {useState} from 'react';
+import StudyModal from './StudyModal';
+import {useState,useEffect} from 'react';
+//내가 원하는 데이터 구조
+// [
+//   {
+//     date: "2026-08-06",
+//     records: [
+//       {
+//         language: "Chinese",
+//         time: 30
+//       },
+//       {
+//         language: "French",
+//         time: 20
+//       }
+//     ]
+// -> 이게 하나의 studyRecords
+//   }
+// ]
 
 
 function App() {
   const [studyRecords, setStudyRecords] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [selectedLanguage, setSelectedLanguage] = useState(null);
-  const [selectedTime, setSelectedTime] = useState(null);
+  const [selectedDate, setSelectedDate] = useState("");
+  // const [selectedLanguage, setSelectedLanguage] = useState(null);
+  // const [selectedTime, setSelectedTime] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
+  //1. bring the data from the local storage
+  useEffect(() => {
+    const savedRecords = localStorage.getItem("studyRecords");
+
+    if(savedRecords){
+      setStudyRecords(JSON.parse(savedRecords));
+    }
+  }, []);
+  //[] -> 맨 처음 한번만 실행 
+
+  //2. save everytime when the studyRecords change
+  useEffect(()=>{
+    localStorage.setItem(
+      "studyRecords", JSON.stringify(studyRecords)
+    );
+  }, [studyRecords]);
+  //[studyRecords] -> 매번 바뀔때마다 업데이트 해라!
+
+
+
   function handleDateClick(info){
-    console.log("clicked", info.dateStr);
+
+
     setSelectedDate(info.dateStr);
     setShowModal(true);
-  }
 
-  return (
-    <div className = "app">
-      <h1>Language Learning Tracker 🌱</h1>
-      <div className = "calendar-container">
-        <FullCalendar
-          plugins={[dayGridPlugin,interactionPlugin]}
-          initialView="dayGridMonth"
-          dateClick = {handleDateClick} //사용자가 날짜를 클릭하면 이 함수를 실행해라!
-      />
-      </div>
-      {showModal && (<div>Modal!!</div>
-      )}
-    </div>
-  )
+    console.log("after setShowModal");
 
-  
+    // alert("1");
+
+    // setSelectedDate(info.dateStr);
+
+    // alert("2");
+
+    // setShowModal(true);
+
+    // alert("3");
+
 }
 
-export default App
+  function saveRecords(date, newRecord){ //날짜, {language:, time:}
+    //prev -> 변경 전의 기존 studyRecords value , 지금은 새로운 studyRecord를 저장하려고 하는것
+    //근데 이게 이미 있는 날짜에 덮어써야하는건지, 새로운 날짜에 새로 추가하는건지를 구분해서 보려고 하는것!
+    setStudyRecords(prev=>{
+      //같은 date value를 가지고 있는 아이템을 배열 안을 돌면서 찾음 
+      const existingDate = prev.find(item=>item.date == date);
+
+      //이 코드에서 내가 처음으로 studyRecords안에 date, records를 넣는거임! 리턴하면서!!
+      //{date, records:[{language, time}]}하나가 들어옴!!
+      if(existingDate){
+        //이미 있는 기록에 새 기록을 추가하면 됨!
+        return prev.map(item=> //map으로 배열 전체를 다시 만들어야함!
+          item.date == date //같은 날짜를 찾아서 
+          ? 
+          {//같은 날짜가 있다 -> ...은 복사하는거! 
+            ...item, 
+            records:[...item.records, //기존걸 복사하고, newRecord추가!
+              newRecord
+            ]
+          }
+          :
+          item //거짓일때 실행 
+        )
+      }
+      
+      return [ //거짓일땐 애가 실행됨 -> 기존의 배열 뒤에 새로운 배열 추가 
+        ...prev, //이전거 복사 
+        {date:date, 
+          records:[newRecord]
+        }
+      ]
+    });
+
+    setShowModal(false); //저장 완료했으니까 모달 닫기 
+  }
+        
+
+  return (
+    <div className="app">
+      <h1>Language Learning Tracker 🌱</h1>
+
+      <div className="calendar-container">
+        <FullCalendar
+          plugins={[dayGridPlugin, interactionPlugin]}
+          initialView="dayGridMonth"
+          dateClick={handleDateClick}
+        />
+      </div>
+
+      {showModal && (
+        <>
+          <p>SHOW MODAL TRUE</p>
+        <StudyModal
+          date={selectedDate}
+          onSave={saveRecords} //부모->자식에게 함수전달할땐 onSave를 자주쓴다!!
+          //StudyModal.props.onSave = saveRecords;
+          //StudyModal안에 onSave라는 이름으로 함수가 들어감
+        />
+      </>
+      )}
+
+    </div>
+  )
+}
+
+export default App;

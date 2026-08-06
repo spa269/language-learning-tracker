@@ -1,0 +1,107 @@
+import {useState} from 'react';
+
+function StudyModal({date, onSave}){ //onSave : saveRecords함수가 들어온다 
+    //여기서 onSave == saveRecords(App.jsx)
+    const[language, setLanguage] = useState(null);
+    const[minutes, setMinutes] = useState(0);
+    const[hours, setHours] = useState(0);
+
+    function handleSave(){ //save버튼을 눌렀을떄 실행될 함수 
+        const totalMinutes = Number(hours)*60+Number(minutes);
+        const newRecord = {language:language, time:totalMinutes};
+        //새로운 공부 객체를 만듬 , input값은 기본적으로 문자열이라 Number()로 감싸줌
+        console.log(newRecord);
+        onSave(date, newRecord);
+        //App으로 데이터를 내보내는 부분 
+        //이 날짜에 내가 저장한 {language:, time:}저장해줘! 하고 보내는것 
+        
+    }
+    //이 리턴이 화면에 무엇을 보여줄지 반환!
+    return(
+        //모달 전체 박스 하나 만든거임 
+        <div className = "modal-overlay">
+            <div className = "modal"> 
+                <h2 className = "modal-date">{date}</h2>
+
+                <div className="language-options">
+                    <h3>Select a language that you learned today!</h3>
+                    <label>
+                        <input
+                        type="radio"
+                        value="Chinese"
+                        checked={language === "Chinese"}
+                        onChange={(e)=>setLanguage(e.target.value)}
+                        />
+                        Chinese
+                    </label>
+
+                    <label>
+                        <input
+                        type="radio"
+                        value="French"
+                        checked={language === "French"}
+                        onChange={(e)=>setLanguage(e.target.value)}
+                        />
+                        French
+                    </label>
+
+                    <label>
+                        <input
+                        type="radio"
+                        value="Korean"
+                        checked={language === "Korean"}
+                        onChange={(e)=>setLanguage(e.target.value)}
+                        />
+                        Korean
+                    </label>
+
+                    <label>
+                        <input
+                        type="radio"
+                        value="English"
+                        checked={language === "English"}
+                        onChange={(e)=>setLanguage(e.target.value)}
+                        />
+                        English
+                    </label>
+
+                    <label>
+                        <input
+                        type="radio"
+                        value="Japanese"
+                        checked={language === "Japanese"}
+                        onChange={(e)=>setLanguage(e.target.value)}
+                        />
+                        Japanese
+                    </label>
+                    </div>
+                
+                <h3>How long did you study?</h3>
+                    <div className="time-input">
+                        <input //숫자입력창
+                            type = "number"
+                            min = '0' //minimum value 
+                            value={hours}
+                            onChange = {(e)=>setHours(e.target.value)}
+                        />
+                        <span>h</span>
+
+                        <input
+                            type = "number"
+                            min='0'
+                            max='59'
+                            value={minutes}
+                            onChange = {(e)=>setMinutes(e.target.value)}
+                        />
+                        <span>m</span>
+                    </div>
+
+                <button className = "save-button" onClick = {handleSave}>
+                    Save
+                </button>
+            </div>
+        </div>
+    )
+}
+
+export default StudyModal;
