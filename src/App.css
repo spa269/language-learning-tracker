@@ -1,0 +1,82 @@
+h1{
+  font-family:"Gaegu", cursive;
+}
+
+body{
+  background-color:  #FFFAF0;
+}
+
+
+.fc{
+  max-width:900px;
+  margin:40px auto;
+}
+
+.fc{
+  background-color: #fff8f0;
+  padding:20px;
+  border-radius: 25px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  font-family: "Gaegu", cursive;
+}
+
+.fc-toolbar-title{
+  font-size:28px;
+  font-weight:700;
+  color:#7b5e57;
+  font-family:"Gaegu", cursive;
+}
+
+.fc-button{
+  background-color: #ffd6e0;
+  border:none;
+  color: #6b4f4f;
+  border-radius:20px;
+}
+
+.fc-button:hover{
+  background-color: #ffb6c9;
+}
+
+.fc-daygrid-day-number{
+  color:#6b6375;
+  font-weight:500;
+  padding:10px;
+}
+
+.fc-daygrid-day{
+  border-radius: 15px;
+  overflow:hidden;
+}
+
+.fc-daygrid-day-frame{
+  border-radius:25px;
+  padding:5px;
+  transition:0.2s;
+}
+
+.fc-daygrid-day-frame:hover{
+  background-color: #fff0e6;
+  transform:translateY(-2px);
+}
+
+.fc-daygrid-body{
+  border-spacing:8px;
+}
+
+.fc-daygrid:hover{
+  transition:0.2s;
+}
+
+
+.fc-day-today{
+  background-color: #fff0f5;
+}
+
+.fc-col-header-cell{
+  background-color: #ffeef2;
+  padding:10px;
+}
+.fc-col-header-cell-cushion{
+  color:#8a6d75;
+}
