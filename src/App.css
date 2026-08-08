@@ -106,11 +106,17 @@ body{
   
   display:flex;
   flex-direction:column;
+  position:relative;
 
   gap:15px;
-  width:300px;
+  width:600px;
 
   font-family: "Gaegu", cursive;
+}
+.modal-content-row{
+  display:flex;
+  gap:20px;
+  align-items:flex-start;
 }
 
 .modal-date{
@@ -119,6 +125,21 @@ body{
   color: #7b5e57;
   text-align:center;
 }
+
+.close-button{
+  background-color:#6b6375;
+  position:absolute;
+
+  top:15px;
+  right:15px;
+  width:35px;
+  height:35px;
+  border:none;
+  border-radius:50%;
+  font-size:22px;
+  cursor:pointer;
+}
+
 
 .saved-records{
   font-size:20px;
@@ -134,13 +155,13 @@ body{
 }
 
 
-
-
-
 .language-options{
   display:flex;
   font-size:18px;
   flex-direction:column;
+  border-radius:20px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+  background:#fff0f5;
 }
 
 .language-options label{
@@ -167,6 +188,7 @@ body{
 .save-button:hover{
   background-color: #ffb6c9;
   transform: translateY(-3px);
+  cursor:pointer;
 }
 
 .time-input{
@@ -177,7 +199,7 @@ body{
 }
 
 .time-input input{
-  width:55px;
+  width:45px;
   padding:8px;
 
   border-radius:20px;
@@ -191,6 +213,56 @@ body{
   font-size:20px;
   color: #7b5e57;
 }
+
+.words-content{
+  margin: 0 auto;
+  width:300px;
+  padding:8px;
+  
+  font-size:20px;
+  color:#7b5e57;
+  text-align:center;
+  align-items:flex-start;
+  display:flex;
+  gap:50px;
+
+}
+.word-input-section{
+  flex:1;
+}
+.saved-words{
+  flex:1;
+}
+
+.word-save-center{
+  margin-top:20px;
+  text-align:center;
+}
+
+.word-save-button{
+  margin: 0 auto;
+
+  font-size:20px;
+  padding:8px;
+  border-radius:20px;
+  border:none;
+
+  font-family:"Gaegu", cursive;
+  color:#7b5e57;
+  background-color:#fff0f5;
+ 
+
+}
+
+.word-save-button:hover{
+  background-color: #ffb6c9;
+  transform: translateY(-3px);
+  cursor:pointer;
+
+}
+
+
+
 
 
 

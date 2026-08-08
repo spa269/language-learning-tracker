@@ -23,33 +23,49 @@ import {useState,useEffect} from 'react';
 // ]
 
 
+
 function App() {
   const [studyRecords, setStudyRecords] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
   // const [selectedLanguage, setSelectedLanguage] = useState(null);
   // const [selectedTime, setSelectedTime] = useState(null);
   const [showModal, setShowModal] = useState(false);
-
+  //showModal = t/f, boolean value 
+  const [isLoaded, setIsLoaded] = useState(false);
+  //to prevent overwriting the local Storeage when its still reading 
+  
   //1. bring the data from the local storage
   useEffect(() => {
     const savedRecords = localStorage.getItem("studyRecords");
+    console.log("loaded from local storage");
+    console.log(savedRecords);
 
     if(savedRecords){
       setStudyRecords(JSON.parse(savedRecords));
     }
+    setIsLoaded(true);
   }, []);
   //[] -> 맨 처음 한번만 실행 
 
   //2. save everytime when the studyRecords change
   useEffect(()=>{
+    if(!isLoaded) return;  //다 읽기 전엔 저장 못하게!
+
+    // console.log("studyRecords changed");
+    // console.log(studyRecords);
+
     localStorage.setItem(
       "studyRecords", JSON.stringify(studyRecords)
     );
-  }, [studyRecords]);
+  }, [studyRecords, isLoaded]);
   //[studyRecords] -> 매번 바뀔때마다 업데이트 해라!
+
+  // console.log(studyRecords)
 
   //3. find the study records of the date
   const selectedDay = studyRecords.find(item=>item.date === selectedDate);
+  // console.log("Selected Date:", selectedDate);
+  // console.log("selected Day:" , selectedDay);
 
 
   function handleDateClick(info){
@@ -75,6 +91,13 @@ function App() {
   function saveRecords(date, newRecord){ //날짜, {language:, time:}
     //prev -> 변경 전의 기존 studyRecords value , 지금은 새로운 studyRecord를 저장하려고 하는것
     //근데 이게 이미 있는 날짜에 덮어써야하는건지, 새로운 날짜에 새로 추가하는건지를 구분해서 보려고 하는것!
+
+    // console.log("SAVE RECORDS RUN");
+
+    // console.log(date);
+
+    // console.log(JSON.stringify(newRecord));
+
     setStudyRecords(prev=>{
       //같은 date value를 가지고 있는 아이템을 배열 안을 돌면서 찾음 
       const existingDate = prev.find(item=>item.date == date);
@@ -105,8 +128,15 @@ function App() {
       ]
     });
 
+   
+
     setShowModal(false); //저장 완료했으니까 모달 닫기 
   }
+
+  function closeModal(){
+    setShowModal(false);
+  }
+
         
 
   return (
@@ -132,6 +162,8 @@ function App() {
           onSave={saveRecords} //부모->자식에게 함수전달할땐 onSave를 자주쓴다!!
           //StudyModal.props.onSave = saveRecords;
           //StudyModal안에 onSave라는 이름으로 함수가 들어감
+          onClose = {closeModal}
+          //to close the popup after puting the min/language
         />
       </>
       )}
