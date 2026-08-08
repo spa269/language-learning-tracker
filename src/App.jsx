@@ -48,6 +48,8 @@ function App() {
   }, [studyRecords]);
   //[studyRecords] -> 매번 바뀔때마다 업데이트 해라!
 
+  //3. find the study records of the date
+  const selectedDay = studyRecords.find(item=>item.date === selectedDate);
 
 
   function handleDateClick(info){
@@ -122,8 +124,11 @@ function App() {
       {showModal && (
         <>
           <p>SHOW MODAL TRUE</p>
-        <StudyModal
+        <StudyModal //call the StudyModal in StudyModal.jsx
           date={selectedDate}
+          records = {selectedDay ?.records || []}
+          //if selectedDay exitsts -> records
+          //if selectedDay not exists -> [] empty list 
           onSave={saveRecords} //부모->자식에게 함수전달할땐 onSave를 자주쓴다!!
           //StudyModal.props.onSave = saveRecords;
           //StudyModal안에 onSave라는 이름으로 함수가 들어감

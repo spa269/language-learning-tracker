@@ -1,6 +1,6 @@
 import {useState} from 'react';
 
-function StudyModal({date, onSave}){ //onSave : saveRecords함수가 들어온다 
+function StudyModal({date, records, onSave}){ //onSave : saveRecords함수가 들어온다 
     //여기서 onSave == saveRecords(App.jsx)
     const[language, setLanguage] = useState(null);
     const[minutes, setMinutes] = useState(0);
@@ -22,6 +22,15 @@ function StudyModal({date, onSave}){ //onSave : saveRecords함수가 들어온�
         <div className = "modal-overlay">
             <div className = "modal"> 
                 <h2 className = "modal-date">{date}</h2>
+
+                <div className = "saved-records">
+                    <h3>📚Study Records</h3>
+                    {records.map((record, index) => (
+                    <div key={index}>
+                        {record.language} - {record.time} min
+                    </div>
+                ))}
+                </div>
 
                 <div className="language-options">
                     <h3>Select a language that you learned today!</h3>
