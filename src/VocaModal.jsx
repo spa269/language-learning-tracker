@@ -71,8 +71,8 @@ function VocaModal({records,onClose}){
 
                         {chinese.map((item) => (
                             <div className="word-print">
-                                <p>word: {item.word}</p>
-                                <p>meaning: {item.meaning}</p>
+                                <p>{item.word} {item.meaning}</p>
+                                
                             </div>
                         ))}
                     </>
@@ -110,7 +110,7 @@ function VocaModal({records,onClose}){
 
                         {japanese.map((item) => (
                             <div className="word-print">
-                                <p>word: {item.word}</p>
+                                <p>word: {item.word} </p>
                                 <p>meaning: {item.meaning}</p>
                             </div>
                         ))}

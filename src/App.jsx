@@ -5,6 +5,12 @@ import './App.css'
 import StudyModal from './StudyModal';
 import VocaModal from './VocaModal';
 import {useState,useEffect} from 'react';
+import {
+  PieChart,
+  Pie,
+  Tooltip,
+  Legend, Cell
+} from "recharts";
 //내가 원하는 데이터 구조
 // [
 //   {
@@ -35,6 +41,9 @@ function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   //to prevent overwriting the local Storeage when its still reading 
   const [showVoca, setShowVoca] = useState(false);
+  const LANGUAGE_COLORS = {French: "#C7CEEA",English: "#B5EAD7",Chinese: "#AEEEEE",
+  Korean: "#FFB6C1",Japanese: "#FFD8B1"};
+  
 
   //1. bring the data from the local storage
   useEffect(() => {
@@ -163,20 +172,127 @@ function App() {
     return `${hour}h ${minute}m`;
   }
 
+  function calculateStudyTimeEachLanguage(){
+    //make the languageTimes reset everytime the function is called
+    //to prevent overlap calculation
+      const languageTimes = {
+      french : 0,
+      english : 0,
+      chinese : 0,
+      korean : 0,
+      japanese :0
+    };
+
+    studyRecords.forEach((day)=>{
+      day.records.forEach((item)=>{
+        if(item.language === "French"){
+          languageTimes.french += item.time;
+        }
+
+        else if(item.language === "Korean"){
+          languageTimes.korean += item.time;
+        }
+
+        else if(item.language === "Chinese"){
+          languageTimes.chinese += item.time;
+        }
+
+        else if(item.language === "Japanese"){
+          languageTimes.japanese += item.time;
+        }
+
+        else if(item.language === "English"){
+          languageTimes.english += item.time;
+        }
+      });
+    });
+
+      console.log(languageTimes);
+
+      return languageTimes;
+
+  }
+
+  function makeDataforChart(languageTimes){
+    const data = [];
+    data.push({
+      name:"French", value:languageTimes.french});
+
+    data.push({
+      name:"English", value:languageTimes.english});
+
+    data.push({
+      name:"Chinese", value:languageTimes.chinese});
+    data.push({
+      name:"Korean", value:languageTimes.korean});
+
+    data.push({
+      name:"Japanese", value:languageTimes.japanese});
+
+    return data;
+  }
+
+  const languageTimes = calculateStudyTimeEachLanguage();
+  const data = makeDataforChart(languageTimes);
+
+  console.log(data);
 
   return (
     <div className="app">
       <h1>Language Learning Tracker 🌱</h1>
+
       <span></span>
+
       <div className = "total-study-time">
         <h2>Total study time : {calculateHourMinute(calculateTotalStudyTime())}</h2>
       </div>
+
+
       <div className="calendar-container">
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
           dateClick={handleDateClick}
         />
+      </div>
+
+      <div className = "stats">
+        <h2> Study Statistics 📊 </h2>
+          <PieChart width={200} height={200}>
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            outerRadius={60}
+          >
+            {data.map((entry, index) => (
+              <Cell
+                key={index}
+                fill={LANGUAGE_COLORS[entry.name]}
+              />
+            ))}
+          </Pie>
+          <Tooltip 
+           wrapperStyle = {{
+            fontFamily :"Gaegu",
+            fontSize:"14px"
+            }}
+            
+            contentStyle = {{
+              borderRadius: "20px",
+                border: "none",
+                backgroundColor: "#FFF8F0",
+                fontFamily: "Gaegu",
+                fontSize: "16px",
+                boxShadow: "0 4px 10px rgba(0,0,0,0.1)"
+              }}/>
+              
+          <Legend
+           wrapperStyle = {{
+            fontFamily : "Gaegu",
+            fontSize :"16px"
+            }} />
+        </PieChart>
       </div>
 
       <div className = "voca-list">
@@ -193,6 +309,9 @@ function App() {
         />
         </>
       )}
+
+
+      
 
 
 

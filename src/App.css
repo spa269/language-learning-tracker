@@ -5,6 +5,7 @@ h1{
 
 h2{
   font-family:"Gaegu", cursive;
+  font-weight:bold;
 }
 
 
@@ -16,6 +17,12 @@ body{
   text-align:right;
   font-weight:bold;
   padding-right:20px;
+}
+
+.stats{
+  
+  text-align:left;
+  padding-left:50px;
 }
 
 
