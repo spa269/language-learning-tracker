@@ -1,10 +1,24 @@
 h1{
   font-family:"Gaegu", cursive;
+  font-weight:bold;
 }
+
+h2{
+  font-family:"Gaegu", cursive;
+}
+
 
 body{
   background-color:  #FFFAF0;
 }
+
+.total-study-time{
+  text-align:right;
+  font-weight:bold;
+  padding-right:20px;
+}
+
+
 
 
 .fc{
@@ -132,11 +146,12 @@ body{
 
   top:15px;
   right:15px;
-  width:35px;
-  height:35px;
+  width:30px;
+  height:30px;
   border:none;
   border-radius:50%;
   font-size:22px;
+  text-align:center;
   cursor:pointer;
 }
 
@@ -216,22 +231,33 @@ body{
 
 .words-content{
   margin: 0 auto;
-  width:300px;
   padding:8px;
-  
   font-size:20px;
   color:#7b5e57;
   text-align:center;
   align-items:flex-start;
+  justify-content:center;
   display:flex;
   gap:50px;
 
 }
 .word-input-section{
   flex:1;
+
 }
 .saved-words{
   flex:1;
+  flex-direction:column;
+  margin: 0 auto;
+  width : 300px;
+  text-align:center;
+  align-items:flex-start;
+  display:flex;
+}
+
+.word-row{
+  display:flex;
+  gap:20px;
 }
 
 .word-save-center{
@@ -262,12 +288,76 @@ body{
 }
 
 
+.voca-modal{
+  background:#fff8f0;
+  padding:30px;
+  border-radius: 25px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.15);
+  
+  display:flex;
+  flex-direction:column;
+  position:relative;
+
+  gap:15px;
+  width:550px;
+
+  font-family: "Gaegu", cursive;
+}
+
+.voca-modal-overlay{
+  position:fixed;
+  top:0;
+  left:0;
+
+  width:100%;
+  height:100%;
+
+  background-color: rgba(0,0,0,0.2);
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+
+  z-index:1000;
+}
+
+.voca-list{
+  font-family:"Gaegu", cursive;
+  text-align:center;
+  padding:10px;
+}
+
+.voca-generate{
+  font-family: "Gaegu", cursive;
+  width:150px;
+  font-size: 20px;
+  margin: 0 auto;
+  padding:6px;
+  border-radius:20px;
+  border:none;
+  background-color:#ffd6e0;
+}
+
+.voca-generate:hover{
+  background-color:#ffb6c9;
+  cursor:pointer;
+  transform:translateY(-3px);
+}
+
+.close-voca-modal-button{
+  border-radius: 50%;
+  border:none;
+  width: 25px;
+  height:25px;
+  position:absolute;
+  text-align:center;
+  top:20px;
+  right:20px;
+  background-color:#6b6375;
+  cursor:pointer;
+  
+}
 
 
-
-
-
-
-
-
+  
 

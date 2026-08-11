@@ -13,7 +13,9 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
     function handleSave(){ //save버튼을 눌렀을떄 실행될 함수 
         console.log("BUTTON CLICKED");
         const totalMinutes = Number(hours)*60+Number(minutes);
-        const newRecord = {language:language, time:totalMinutes};
+        const newRecord = {language:language, time:totalMinutes, words:words};
+        //새로운 공부Object를 하나 만들어서 onSave로 넣은거임 
+
         //새로운 공부 객체를 만듬 , input값은 기본적으로 문자열이라 Number()로 감싸줌
         console.log(newRecord);
         onSave(date, newRecord);
@@ -23,10 +25,17 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
         
     }
 
+
     function addWord(){
+        if(!language){
+            alert("Please select a language first!");
+            return ;
+        }
+
         setWords([
             ...words,
             {
+                language:language,
                 word:word,
                 meaning:meaning
             }
@@ -35,10 +44,22 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
         setWord("");
         setMeaning("");
     }
-    //[
-//     { word: "bonjour", meaning: "hello" },
-//     { word: "merci", meaning: "thank you" },
-//     { word: "새로운단어", meaning: "새로운뜻" }
+// [
+//     {
+//         language: "French",
+//         word: "Bonjour",
+//         meaning: "Hello"
+//     },
+//     {
+//         language: "French",
+//         word: "Merci",
+//         meaning: "Thank you"
+//     },
+//     {
+//         language: "Chinese",
+//         word: "你好",
+//         meaning: "Hello"
+//     }
 // ]
 
 
@@ -71,7 +92,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             checked={language === "Chinese"}
                             onChange={(e)=>setLanguage(e.target.value)}
                             />
-                            Chinese
+                            🇨🇳Chinese
                         </label>
 
                         <label>
@@ -81,7 +102,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             checked={language === "French"}
                             onChange={(e)=>setLanguage(e.target.value)}
                             />
-                            French
+                            🇫🇷French
                         </label>
 
                         <label>
@@ -91,7 +112,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             checked={language === "Korean"}
                             onChange={(e)=>setLanguage(e.target.value)}
                             />
-                            Korean
+                            🇰🇷Korean
                         </label>
 
                         <label>
@@ -101,7 +122,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             checked={language === "English"}
                             onChange={(e)=>setLanguage(e.target.value)}
                             />
-                            English
+                            🇺🇸English
                         </label>
 
                         <label>
@@ -111,7 +132,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             checked={language === "Japanese"}
                             onChange={(e)=>setLanguage(e.target.value)}
                             />
-                            Japanese
+                            🇯🇵Japanese
                         </label>
                         </div>
                     </div>
@@ -165,9 +186,11 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                     </div>
 
                     <div className = "saved-words">
+                        <h4>{language}</h4>
                         {words.map((item)=>
                             <div className = "word-row">
                                 <span>{item.word}</span>
+                                
                                 <span>{item.meaning}</span>
                             </div>
                         )}

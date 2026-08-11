@@ -3,6 +3,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import './App.css'
 import StudyModal from './StudyModal';
+import VocaModal from './VocaModal';
 import {useState,useEffect} from 'react';
 //내가 원하는 데이터 구조
 // [
@@ -33,7 +34,8 @@ function App() {
   //showModal = t/f, boolean value 
   const [isLoaded, setIsLoaded] = useState(false);
   //to prevent overwriting the local Storeage when its still reading 
-  
+  const [showVoca, setShowVoca] = useState(false);
+
   //1. bring the data from the local storage
   useEffect(() => {
     const savedRecords = localStorage.getItem("studyRecords");
@@ -67,14 +69,13 @@ function App() {
   // console.log("Selected Date:", selectedDate);
   // console.log("selected Day:" , selectedDay);
 
-
   function handleDateClick(info){
 
 
     setSelectedDate(info.dateStr);
     setShowModal(true);
 
-    console.log("after setShowModal");
+    //console.log("after setShowModal");
 
     // alert("1");
 
@@ -86,7 +87,8 @@ function App() {
 
     // alert("3");
 
-}
+  }
+
 
   function saveRecords(date, newRecord){ //날짜, {language:, time:}
     //prev -> 변경 전의 기존 studyRecords value , 지금은 새로운 studyRecord를 저장하려고 하는것
@@ -137,12 +139,38 @@ function App() {
     setShowModal(false);
   }
 
-        
+  function closeVocaModal(){
+    setShowVoca(false);
+  }
+
+
+  function calculateTotalStudyTime(){
+    let totalTime = 0;
+    studyRecords.forEach((day)=>{
+      day.records.forEach((record)=>{
+        totalTime+= record.time;
+      });
+    });
+
+    return totalTime;
+  }
+
+
+  function calculateHourMinute(totalTime){
+    const hour = Math.floor(totalTime/60);
+    const minute = totalTime%60;
+
+    return `${hour}h ${minute}m`;
+  }
+
 
   return (
     <div className="app">
       <h1>Language Learning Tracker 🌱</h1>
-
+      <span></span>
+      <div className = "total-study-time">
+        <h2>Total study time : {calculateHourMinute(calculateTotalStudyTime())}</h2>
+      </div>
       <div className="calendar-container">
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin]}
@@ -151,9 +179,25 @@ function App() {
         />
       </div>
 
+      <div className = "voca-list">
+        <h2>Vocabulary List📓</h2>
+        <button className ="voca-generate" onClick = {()=>setShowVoca(true)}> make list </button>
+      </div>
+
+      {showVoca && (
+        <>
+  
+        <VocaModal
+          records = {studyRecords}
+          onClose = {closeVocaModal}
+        />
+        </>
+      )}
+
+
+
       {showModal && (
         <>
-          <p>SHOW MODAL TRUE</p>
         <StudyModal //call the StudyModal in StudyModal.jsx
           date={selectedDate}
           records = {selectedDay ?.records || []}
