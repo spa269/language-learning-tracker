@@ -19,6 +19,14 @@ body{
   padding-right:20px;
 }
 
+.grow-plant{
+  text-align: left;
+  padding-left: 30px;
+  font-family:"Gaegu", cursive;
+
+}
+
+
 .stats{
   
   text-align:left;
@@ -365,6 +373,11 @@ body{
   
 }
 
+.bottom-section{
+  display:flex;
+  justify-content:space-around;
+  align-items:flex-start;
+}
 
   
 

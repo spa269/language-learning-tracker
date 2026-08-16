@@ -232,6 +232,31 @@ function App() {
     return data;
   }
 
+  function renderDayCell(info){
+    //each day cell will call this function to render!
+    //every day inside the calendar will call the renderDayCell(date of the cell)
+    //info contains the date information for current cell
+    const currentDate = info.date.toISOString().split("T")[0]; //현재 달력칸의 날짜
+    const studiedDay = studyRecords.find(item=>item.date === currentDate);
+    //현재 날짜로 공부한 기록이 있는지 찾음
+
+    if(studiedDay){
+      //if studied
+      return(
+        <div>
+          <span>{info.dayNumberText}</span>
+
+          <div className = "sprout">🌱</div>
+        </div>
+      );
+    }
+
+    return info.dayNumberText;
+  }
+
+
+
+
   const languageTimes = calculateStudyTimeEachLanguage();
   const data = makeDataforChart(languageTimes);
 
@@ -247,59 +272,70 @@ function App() {
         <h2>Total study time : {calculateHourMinute(calculateTotalStudyTime())}</h2>
       </div>
 
+      <div className = "grow-plant">
+        <h2> Grow your Plant!</h2>
+        <p> 🌱 : 1 hour or less</p>
+        <p> 🌿 : 2 ~ 4 hours </p>
+        <p> 🌸 : More than 4 hours </p>
+      </div>
+
 
       <div className="calendar-container">
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
           dateClick={handleDateClick}
+          dayCellContent = {renderDayCell}
         />
       </div>
 
-      <div className = "stats">
-        <h2> Study Statistics 📊 </h2>
-          <PieChart width={200} height={200}>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            outerRadius={60}
-          >
-            {data.map((entry, index) => (
-              <Cell
-                key={index}
-                fill={LANGUAGE_COLORS[entry.name]}
-              />
-            ))}
-          </Pie>
-          <Tooltip 
-           wrapperStyle = {{
-            fontFamily :"Gaegu",
-            fontSize:"14px"
-            }}
-            
-            contentStyle = {{
-              borderRadius: "20px",
-                border: "none",
-                backgroundColor: "#FFF8F0",
-                fontFamily: "Gaegu",
-                fontSize: "16px",
-                boxShadow: "0 4px 10px rgba(0,0,0,0.1)"
-              }}/>
+      <div className = "bottom-section">
+        <div className = "stats">
+          <h2> Study Statistics 📊 </h2>
+            <PieChart width={200} height={200}>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              outerRadius={60}
+            >
+              {data.map((entry, index) => (
+                <Cell
+                  key={index}
+                  fill={LANGUAGE_COLORS[entry.name]}
+                />
+              ))}
+            </Pie>
+            <Tooltip 
+            wrapperStyle = {{
+              fontFamily :"Gaegu",
+              fontSize:"14px"
+              }}
               
-          <Legend
-           wrapperStyle = {{
-            fontFamily : "Gaegu",
-            fontSize :"16px"
-            }} />
-        </PieChart>
+              contentStyle = {{
+                borderRadius: "20px",
+                  border: "none",
+                  backgroundColor: "#FFF8F0",
+                  fontFamily: "Gaegu",
+                  fontSize: "16px",
+                  boxShadow: "0 4px 10px rgba(0,0,0,0.1)"
+                }}/>
+
+            <Legend
+            wrapperStyle = {{
+              fontFamily : "Gaegu",
+              fontSize :"16px"
+              }} />
+          </PieChart>
+        </div>
+
+        <div className = "voca-list">
+          <h2>Vocabulary List📓</h2>
+          <button className ="voca-generate" onClick = {()=>setShowVoca(true)}> make list </button>
+        </div>
       </div>
 
-      <div className = "voca-list">
-        <h2>Vocabulary List📓</h2>
-        <button className ="voca-generate" onClick = {()=>setShowVoca(true)}> make list </button>
-      </div>
-
+      
       {showVoca && (
         <>
   
