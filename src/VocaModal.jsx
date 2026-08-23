@@ -1,8 +1,6 @@
 import {useState} from 'react'
 
 function VocaModal({records,onClose}){
-    console.log("records:", records);
-    console.log("is array:", Array.isArray(records));
     // arrange them based on the language 
     let korean = [];
     let chinese = [];

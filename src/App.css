@@ -76,12 +76,14 @@ body{
 .fc-daygrid-day{
   border-radius: 15px;
   overflow:hidden;
+  height:100px;
 }
 
 .fc-daygrid-day-frame{
   border-radius:25px;
   padding:5px;
   transition:0.2s;
+  height:100px;
 }
 
 .fc-daygrid-day-frame:hover{
@@ -126,6 +128,12 @@ body{
 
   z-index:1000;
 }
+
+.study-emoji{
+  font-size:20px;
+}
+
+  
 
 .modal{
   background:#fff8f0;

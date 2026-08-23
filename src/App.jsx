@@ -4,6 +4,7 @@ import interactionPlugin from '@fullcalendar/interaction'
 import './App.css'
 import StudyModal from './StudyModal';
 import VocaModal from './VocaModal';
+import QuizModal from"./QuizModal";
 import {useState,useEffect} from 'react';
 import {
   PieChart,
@@ -43,6 +44,7 @@ function App() {
   const [showVoca, setShowVoca] = useState(false);
   const LANGUAGE_COLORS = {French: "#C7CEEA",English: "#B5EAD7",Chinese: "#AEEEEE",
   Korean: "#FFB6C1",Japanese: "#FFD8B1"};
+  const [showQuiz, setShowQuiz] = useState(false);
   
 
   //1. bring the data from the local storage
@@ -152,6 +154,11 @@ function App() {
     setShowVoca(false);
   }
 
+  function closeQuizModal(){
+    setShowQuiz(false);
+  }
+
+
 
   function calculateTotalStudyTime(){
     let totalTime = 0;
@@ -236,22 +243,46 @@ function App() {
     //each day cell will call this function to render!
     //every day inside the calendar will call the renderDayCell(date of the cell)
     //info contains the date information for current cell
-    const currentDate = info.date.toISOString().split("T")[0]; //현재 달력칸의 날짜
-    const studiedDay = studyRecords.find(item=>item.date === currentDate);
-    //현재 날짜로 공부한 기록이 있는지 찾음
+    const currentDate = info.date.getFullYear()+"-"+String(info.date.getMonth()+1).padStart(2,"0")+"-"
+    + String(info.date.getDate()).padStart(2,"0");
+    //현재 달력칸의 날짜의 studyRecords를 찾음 
+    const studiedDay = studyRecords.find(item=>item.date === currentDate);  //조건에 맞는 날짜는 하나니까 find가져오면 됨
+    //현재 달력칸의 날짜로 공부한 기록의 시간을 계산함 
+    let studiedTime;
+    console.log("info.date:", info.date);
+    console.log("currentDate:", currentDate);
+    if(studiedDay)
+      studiedTime = studiedDay.records.reduce((total,item)=>total+item.time,0); //공부를 했으면 -> 시간을 계산
+    else
+      studiedTime = 0; //안 했으면 0!
+    //filter -> 원하는 것만 남겨줘  -> studyRecords에서 지금 현재 달력칸에 있는 오늘 날짜의 기록만 가져와라
+    //(find는 조건에 맞는 하나만 가져오는데, filter는 해당
+    //날짜의 모든 studyRecords를 가져온다!
+    //reduce -> 배열에 있는 여러 값을 하나의 값으로 만들어줘 -> 각 {}안에 time을 total에 더함 
 
-    if(studiedDay){
+    console.log(studiedTime);
+    if(studiedTime){
       //if studied
-      return(
-        <div>
-          <span>{info.dayNumberText}</span>
+      let emoji; 
 
-          <div className = "sprout">🌱</div>
-        </div>
+      if(studiedTime<60){
+        emoji = '🌱 ';
+      }
+      else if(studiedTime>=60 && studiedTime<180){
+        emoji = '🌿';
+      }
+      else if(studiedTime>=180){
+        emoji = '🌸'
+      }
+
+      return(
+        <>
+          <span>{info.dayNumberText}</span>
+          <div className = "study-emoji">{emoji}</div> 
+        </>
       );
     }
-
-    return info.dayNumberText;
+    return info.dayNumberText; //공부 안 한 날 날짜 표기를 위해서!
   }
 
 
@@ -275,8 +306,8 @@ function App() {
       <div className = "grow-plant">
         <h2> Grow your Plant!</h2>
         <p> 🌱 : 1 hour or less</p>
-        <p> 🌿 : 2 ~ 4 hours </p>
-        <p> 🌸 : More than 4 hours </p>
+        <p> 🌿 : 1 ~ 3 hours </p>
+        <p> 🌸 : More than 3 hours </p>
       </div>
 
 
@@ -333,9 +364,22 @@ function App() {
           <h2>Vocabulary List📓</h2>
           <button className ="voca-generate" onClick = {()=>setShowVoca(true)}> make list </button>
         </div>
+
+        <div className = "quiz">
+          <h2> Take a Quiz!</h2>
+          <button className = "quiz-generate" onClick ={()=>setShowQuiz(true)}>take quiz</button>
+        </div>
       </div>
 
-      
+      {showQuiz && (
+        <>
+        <QuizModal 
+          records = {studyRecords}
+          onClose = {closeQuizModal}
+        />
+        </>
+      )}
+
       {showVoca && (
         <>
   
@@ -345,11 +389,6 @@ function App() {
         />
         </>
       )}
-
-
-      
-
-
 
       {showModal && (
         <>
