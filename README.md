@@ -1,4 +1,4 @@
-# Language Learning Tracker
+# LinguaBloom🌸
 a simple and cute web application for tracking your daily language learning process!
 
 Language Learning Tracker helps you keep track of **which language you studied, how long you studied, and what vocabulary you learned each day!**
