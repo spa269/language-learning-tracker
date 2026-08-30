@@ -387,5 +387,97 @@ body{
   align-items:flex-start;
 }
 
-  
+.quiz-generate{
+  background:#ffd6e0;
+  font-family:"Gaegu", cursive;
+  font-size:20px;
+  margin: 0 auto;
+  border-radius:20px;
+  padding:6px;
+  border:none;
+  width:150px;
+  cursor:pointer;
+}
 
+.quiz-generate:hover{
+  background: #ffb6c9;
+  transform:translateY(-3px);
+  cursor:pointer;
+}
+
+
+
+
+
+.quiz-modal{
+  background:#fff8f0;
+  padding:30px;
+  border-radius: 25px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.15);
+  
+  display:flex;
+  flex-direction:column;
+  position:relative;
+
+  gap:15px;
+  width:550px;
+
+  font-family: "Gaegu", cursive;
+}
+
+
+
+  
+.quiz-modal-overlay{
+  position:fixed;
+  top:0;
+  left:0;
+
+  width:100%;
+  height:100%;
+
+  background-color: rgba(0,0,0,0.2);
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+
+  z-index:1000;
+}
+.quiz-language{
+  font-family:"Gaegu", cursive;
+  font-size:18px;
+}
+
+.start-quiz{
+  font-family:"Gaegu", cursive;
+  font-size:18px;
+  border-radius:25px;
+  padding:10px 15px;
+  border:none;
+  background-color:#ffb6c9;
+  cursor:pointer;
+}
+
+.start-quiz:hover{
+  background-color:#ffb6c9;
+  cursor:pointer;
+  transform:translateY(-3px);
+}
+
+.quiz-choice{
+  font-family:"Gaegu", cursive;
+  font-size:18px;
+  border-radius:25px;
+  padding: 10px 15px;
+  border:none;
+  background-color:#fff0e6;
+  cursor:pointer;
+  font-size:18px;
+}
+
+.quiz-choice:hover{
+  background-color:#ffeef2;
+  cursor:pointer;
+  transform:translateY(-3px);
+}
