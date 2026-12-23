@@ -60,7 +60,12 @@ language-learning-tracker/
 **Step 2. Install dependencies**
 `npm install`
 
-**Step 3. Start the development server**
+**Step 3. Set up Supabase (login + database)**
+1. Create a free project at [supabase.com](https://supabase.com)
+2. In the dashboard, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and click **Run**
+3. Copy `.env.example` to `.env.local` and fill in your **Project URL** and **anon public key** (Project Settings → API)
+
+**Step 4. Start the development server**
 `npm run dev`
 
 Then open the local development URL provided by Vite in your browser
@@ -87,7 +92,7 @@ While taking a French course as an elective, I became more interested in languag
 This project combines my interest in **language learning** and **web development**, while giving me an opportunity to practie building a real application with **React, state management, local storeage, and component-based UI design**.
 
 
-##📌 Current Status
+## 📌 Current Status
 
 **🚧 In Development**
 

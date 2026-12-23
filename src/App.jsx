@@ -5,6 +5,8 @@ import './App.css'
 import StudyModal from './StudyModal';
 import VocaModal from './VocaModal';
 import QuizModal from"./QuizModal";
+import AuthForm from './AuthForm';
+import { supabase } from './supabaseClient';
 import {useState,useEffect} from 'react';
 import {
   PieChart,
@@ -30,55 +32,126 @@ import {
 //   }
 // ]
 
+//DB rows (one row per study session) -> the date-grouped shape above
+//(start: existing grouped records to add the rows to)
+function groupByDate(rows, start = []){
+  let result = start;
+  rows.forEach((row)=>{
+    result = addRecordToState(result, row.date, {
+      id: row.id,
+      language: row.language,
+      time: row.minutes,
+      words: row.words
+    });
+  });
+  return result;
+}
+
+//add one record to the date-grouped list (returns a new array)
+function addRecordToState(prev, date, newRecord){
+  //prev -> 변경 전의 기존 studyRecords value , 지금은 새로운 studyRecord를 저장하려고 하는것
+  //근데 이게 이미 있는 날짜에 덮어써야하는건지, 새로운 날짜에 새로 추가하는건지를 구분해서 보려고 하는것!
+
+  //같은 date value를 가지고 있는 아이템을 배열 안을 돌면서 찾음
+  const existingDate = prev.find(item=>item.date === date);
+
+  if(existingDate){
+    //이미 있는 기록에 새 기록을 추가하면 됨!
+    return prev.map(item=> //map으로 배열 전체를 다시 만들어야함!
+      item.date === date //같은 날짜를 찾아서
+      ? {...item, records:[...item.records, newRecord]} //기존걸 복사하고, newRecord추가!
+      : item
+    );
+  }
+
+  //없는 날짜 -> 기존의 배열 뒤에 새로운 날짜 추가
+  return [...prev, {date:date, records:[newRecord]}];
+}
+
+//records saved in this browser before login existed (for the one-time import)
+function readLocalRecords(){
+  try{
+    const saved = localStorage.getItem("studyRecords");
+    return saved ? JSON.parse(saved) : [];
+  }
+  catch{
+    return []; //broken or blocked storage -> just ignore it
+  }
+}
+
 
 
 function App() {
+  const [session, setSession] = useState(null); //logged-in user info (null = logged out)
+  const [authChecked, setAuthChecked] = useState(false); //finished checking login status?
+  const [loadedFor, setLoadedFor] = useState(null); //which user's records are loaded
+  const [localRecords, setLocalRecords] = useState(readLocalRecords);
   const [studyRecords, setStudyRecords] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
   // const [selectedLanguage, setSelectedLanguage] = useState(null);
   // const [selectedTime, setSelectedTime] = useState(null);
   const [showModal, setShowModal] = useState(false);
   //showModal = t/f, boolean value 
-  const [isLoaded, setIsLoaded] = useState(false);
-  //to prevent overwriting the local Storeage when its still reading 
   const [showVoca, setShowVoca] = useState(false);
   const LANGUAGE_COLORS = {French: "#C7CEEA",English: "#B5EAD7",Chinese: "#AEEEEE",
   Korean: "#FFB6C1",Japanese: "#FFD8B1"};
   const [showQuiz, setShowQuiz] = useState(false);
-  
+  //set currentMonth as the currentCalendarState
+  const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
+  const currentYear = currentCalendarDate.getFullYear();
+  const currentMonth = currentCalendarDate.getMonth(); 
+  const monthlyRecords = studyRecords.filter((item)=> {
+    const date = new Date(item.date); //make the date as Date type object(item.date was string)
+    
+    return(date.getFullYear() === currentYear && date.getMonth()===currentMonth);
+  });
 
-  //1. bring the data from the local storage
+  //1. check if the user is logged in, and listen for login / logout
   useEffect(() => {
-    const savedRecords = localStorage.getItem("studyRecords");
-    console.log("loaded from local storage");
-    console.log(savedRecords);
+    supabase.auth.getSession().then(({data}) => {
+      setSession(data.session);
+      setAuthChecked(true);
+    });
 
-    if(savedRecords){
-      setStudyRecords(JSON.parse(savedRecords));
-    }
-    setIsLoaded(true);
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+
+    return () => subscription.unsubscribe(); //stop listening when App disappears
   }, []);
-  //[] -> 맨 처음 한번만 실행 
+  //[] -> 맨 처음 한번만 실행
 
-  //2. save everytime when the studyRecords change
-  useEffect(()=>{
-    if(!isLoaded) return;  //다 읽기 전엔 저장 못하게!
+  //2. bring this user's records from the database whenever the user changes
+  const userId = session?.user.id;
+  useEffect(() => {
+    if(!userId) return;
+    let ignore = false; //ignore the result if the user changed while loading
 
-    // console.log("studyRecords changed");
-    // console.log(studyRecords);
+    supabase
+      .from("study_records")
+      .select("id, date, language, minutes, words")
+      .order("date")
+      .order("created_at")
+      .then(({data, error}) => {
+        if(ignore) return;
+        if(error){
+          alert("Couldn't load your records 😢\n" + error.message);
+          return;
+        }
+        setStudyRecords(groupByDate(data));
+        setLoadedFor(userId);
+      });
 
-    localStorage.setItem(
-      "studyRecords", JSON.stringify(studyRecords)
-    );
-  }, [studyRecords, isLoaded]);
-  //[studyRecords] -> 매번 바뀔때마다 업데이트 해라!
+    return () => { ignore = true; };
+  }, [userId]);
 
-  // console.log(studyRecords)
+  const isLoadingRecords = userId && loadedFor !== userId;
+
+
 
   //3. find the study records of the date
   const selectedDay = studyRecords.find(item=>item.date === selectedDate);
-  // console.log("Selected Date:", selectedDate);
-  // console.log("selected Day:" , selectedDay);
+
 
   function handleDateClick(info){
 
@@ -86,64 +159,67 @@ function App() {
     setSelectedDate(info.dateStr);
     setShowModal(true);
 
-    //console.log("after setShowModal");
-
-    // alert("1");
-
-    // setSelectedDate(info.dateStr);
-
-    // alert("2");
-
-    // setShowModal(true);
-
-    // alert("3");
-
   }
 
 
-  function saveRecords(date, newRecord){ //날짜, {language:, time:}
-    //prev -> 변경 전의 기존 studyRecords value , 지금은 새로운 studyRecord를 저장하려고 하는것
-    //근데 이게 이미 있는 날짜에 덮어써야하는건지, 새로운 날짜에 새로 추가하는건지를 구분해서 보려고 하는것!
+  async function saveRecords(date, newRecord){ //날짜, {language:, time:, words:}
+    //1. save to the database first
+    const {data, error} = await supabase
+      .from("study_records")
+      .insert({
+        date: date,
+        language: newRecord.language,
+        minutes: newRecord.time,
+        words: newRecord.words
+      })
+      .select("id")
+      .single();
 
-    // console.log("SAVE RECORDS RUN");
+    if(error){
+      alert("Couldn't save your record 😢\n" + error.message);
+      return; //keep the modal open so the user doesn't lose what they typed
+    }
 
-    // console.log(date);
+    //2. then show it on the screen
+    setStudyRecords(prev=>addRecordToState(prev, date, {...newRecord, id:data.id}));
 
-    // console.log(JSON.stringify(newRecord));
+    setShowModal(false); //저장 완료했으니까 모달 닫기
+  }
 
-    setStudyRecords(prev=>{
-      //같은 date value를 가지고 있는 아이템을 배열 안을 돌면서 찾음 
-      const existingDate = prev.find(item=>item.date == date);
+  //move the old browser(localStorage) records into the logged-in account (one time)
+  async function importLocalRecords(){
+    const rows = localRecords.flatMap((day)=>
+      day.records
+        .filter((record)=>record.language) //skip broken records without a language
+        .map((record)=>({
+          date: day.date,
+          language: record.language,
+          minutes: Math.max(0, Number(record.time) || 0),
+          words: record.words || []
+        }))
+    );
 
-      //이 코드에서 내가 처음으로 studyRecords안에 date, records를 넣는거임! 리턴하면서!!
-      //{date, records:[{language, time}]}하나가 들어옴!!
-      if(existingDate){
-        //이미 있는 기록에 새 기록을 추가하면 됨!
-        return prev.map(item=> //map으로 배열 전체를 다시 만들어야함!
-          item.date == date //같은 날짜를 찾아서 
-          ? 
-          {//같은 날짜가 있다 -> ...은 복사하는거! 
-            ...item, 
-            records:[...item.records, //기존걸 복사하고, newRecord추가!
-              newRecord
-            ]
-          }
-          :
-          item //거짓일때 실행 
-        )
+    if(rows.length > 0){
+      const {data, error} = await supabase
+        .from("study_records")
+        .insert(rows)
+        .select("id, date, language, minutes, words");
+
+      if(error){
+        alert("Couldn't import your records 😢\n" + error.message);
+        return;
       }
-      
-      return [ //거짓일땐 애가 실행됨 -> 기존의 배열 뒤에 새로운 배열 추가 
-        ...prev, //이전거 복사 
-        {date:date, 
-          records:[newRecord]
-        }
-      ]
-    });
+      setStudyRecords(prev=>groupByDate(data, prev));
+    }
 
-   
+    try{ localStorage.removeItem("studyRecords"); } catch { /* ignore */ }
+    setLocalRecords([]);
+  }
 
-    setShowModal(false); //저장 완료했으니까 모달 닫기 
+  async function handleLogout(){
+    await supabase.auth.signOut();
+    setStudyRecords([]);
+    setLoadedFor(null);
   }
 
   function closeModal(){
@@ -162,13 +238,14 @@ function App() {
 
   function calculateTotalStudyTime(){
     let totalTime = 0;
-    studyRecords.forEach((day)=>{
+    monthlyRecords.forEach((day)=>{
       day.records.forEach((record)=>{
         totalTime+= record.time;
       });
     });
 
     return totalTime;
+    console.log(totalTime);
   }
 
 
@@ -190,7 +267,7 @@ function App() {
       japanese :0
     };
 
-    studyRecords.forEach((day)=>{
+    monthlyRecords.forEach((day)=>{
       day.records.forEach((item)=>{
         if(item.language === "French"){
           languageTimes.french += item.time;
@@ -214,10 +291,8 @@ function App() {
       });
     });
 
-      console.log(languageTimes);
-
       return languageTimes;
-
+      console.log(languageTimes);
   }
 
   function makeDataforChart(languageTimes){
@@ -249,8 +324,7 @@ function App() {
     const studiedDay = studyRecords.find(item=>item.date === currentDate);  //조건에 맞는 날짜는 하나니까 find가져오면 됨
     //현재 달력칸의 날짜로 공부한 기록의 시간을 계산함 
     let studiedTime;
-    console.log("info.date:", info.date);
-    console.log("currentDate:", currentDate);
+ 
     if(studiedDay)
       studiedTime = studiedDay.records.reduce((total,item)=>total+item.time,0); //공부를 했으면 -> 시간을 계산
     else
@@ -260,7 +334,7 @@ function App() {
     //날짜의 모든 studyRecords를 가져온다!
     //reduce -> 배열에 있는 여러 값을 하나의 값으로 만들어줘 -> 각 {}안에 time을 total에 더함 
 
-    console.log(studiedTime);
+
     if(studiedTime){
       //if studied
       let emoji; 
@@ -291,20 +365,42 @@ function App() {
   const languageTimes = calculateStudyTimeEachLanguage();
   const data = makeDataforChart(languageTimes);
 
-  console.log(data);
+
+
+  //not sure yet if logged in -> wait a moment
+  if(!authChecked){
+    return <div className="app"><p className="loading">Loading... 🌱</p></div>;
+  }
+
+  //logged out -> show the login screen instead of the tracker
+  if(!session){
+    return <AuthForm />;
+  }
 
   return (
     <div className="app">
-      <h1>Language Learning Tracker 🌱</h1>
+      <div className="user-bar">
+        <span>{session.user.email}</span>
+        <button className="logout-button" onClick={handleLogout}>Log out</button>
+      </div>
 
-      <span></span>
+      <h1>LinguaBloom 🌸🌱</h1>
+
+      {localRecords.length > 0 && (
+        <div className="import-banner">
+          <p>We found study records saved in this browser from before. Move them to your account?</p>
+          <button onClick={importLocalRecords}>Import records</button>
+        </div>
+      )}
+
+      {isLoadingRecords && <p className="loading">Loading your records... 🌱</p>}
 
       <div className = "total-study-time">
         <h2>Total study time : {calculateHourMinute(calculateTotalStudyTime())}</h2>
       </div>
 
       <div className = "grow-plant">
-        <h2> Grow your Plant!</h2>
+        <h2> Grow your Flower!</h2>
         <p> 🌱 : 1 hour or less</p>
         <p> 🌿 : 1 ~ 3 hours </p>
         <p> 🌸 : More than 3 hours </p>
@@ -317,6 +413,9 @@ function App() {
           initialView="dayGridMonth"
           dateClick={handleDateClick}
           dayCellContent = {renderDayCell}
+          datesSet = {(dateInfo)=>{
+            setCurrentCalendarDate(dateInfo.view.currentStart);
+          }}
         />
       </div>
 

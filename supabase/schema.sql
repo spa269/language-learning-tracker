@@ -1,0 +1,40 @@
+-- LinguaBloom database schema
+-- Run this once in Supabase: Dashboard -> SQL Editor -> New query -> paste -> Run
+
+create table if not exists public.study_records (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date        date not null,                      -- e.g. 2026-08-06
+  language    text not null,                      -- "Korean", "French", ...
+  minutes     integer not null check (minutes >= 0),
+  words       jsonb not null default '[]'::jsonb, -- [{ "language", "word", "meaning" }]
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists study_records_user_date_idx
+  on public.study_records (user_id, date);
+
+-- Let logged-in users use this table through the API
+-- (newer Supabase projects don't grant this automatically)
+-- RLS below still limits each user to their own rows. Logged-out users (anon) get no access.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.study_records to authenticated;
+
+-- Row Level Security: every user can only see and change their own records
+alter table public.study_records enable row level security;
+
+create policy "Users can read their own records"
+  on public.study_records for select
+  using (auth.uid() = user_id);
+
+create policy "Users can add their own records"
+  on public.study_records for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own records"
+  on public.study_records for update
+  using (auth.uid() = user_id);
+
+create policy "Users can delete their own records"
+  on public.study_records for delete
+  using (auth.uid() = user_id);
