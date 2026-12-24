@@ -39,7 +39,7 @@ You can select the language you studied while creating a study record
 * **HTML**
 * **Vite**
 * **FullCalendar**
-* **Local Storage**
+* **Superbase**
 
 ## 📂Project Structure
 language-learning-tracker/
@@ -54,16 +54,11 @@ language-learning-tracker/
 └── README.md
 
 ## 🚀Getting Started
-**Step 1. Clone the repository**
-`git clone git@github.com:spa269/language-learning-tracker.git`
+**Step 1. Go to this link**
+https://language-learning-tracker-one.vercel.app
+**Step 2. Make an accout **
 
-**Step 2. Install dependencies**
-`npm install`
-
-**Step 3. Set up Supabase (login + database)**
-1. Create a free project at [supabase.com](https://supabase.com)
-2. In the dashboard, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and click **Run**
-3. Copy `.env.example` to `.env.local` and fill in your **Project URL** and **anon public key** (Project Settings → API)
+**Step 3. You're ready to go! Enjoy using LinguaBloom!**
 
 **Step 4. Start the development server**
 `npm run dev`
