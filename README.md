@@ -74,8 +74,6 @@ Then open the local development URL provided by Vite in your browser
 Planned features included
 * Managae generating vocabulary list separately by language
 * Vocabulary list.png generations 
-* Vocabulary quizzes
-* Weekely and Monthly study statistics
 * Study streak tracking
 * Visualize language learning progress
 * Improve the UI and animations
