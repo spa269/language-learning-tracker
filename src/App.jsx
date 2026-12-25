@@ -32,6 +32,15 @@ import {
 //   }
 // ]
 
+//Date object -> "YYYY-MM-DD" in the user's own time zone
+//(don't use toISOString(): it converts to UTC first, so in Korea it gives the day before)
+function formatDate(date){
+  const year = date.getFullYear();
+  const month = String(date.getMonth()+1).padStart(2,"0");
+  const day = String(date.getDate()).padStart(2,"0");
+  return `${year}-${month}-${day}`;
+}
+
 //DB rows (one row per study session) -> the date-grouped shape above
 //(start: existing grouped records to add the rows to)
 function groupByDate(rows, start = []){
@@ -98,13 +107,10 @@ function App() {
   const [showQuiz, setShowQuiz] = useState(false);
   //set currentMonth as the currentCalendarState
   const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
-  const currentYear = currentCalendarDate.getFullYear();
-  const currentMonth = currentCalendarDate.getMonth(); 
-  const monthlyRecords = studyRecords.filter((item)=> {
-    const date = new Date(item.date); //make the date as Date type object(item.date was string)
-    
-    return(date.getFullYear() === currentYear && date.getMonth()===currentMonth);
-  });
+  //"2026-08" -> compare as text so time zones can't shift the month
+  //(new Date("2026-08-01") is read as UTC midnight -> in the US it becomes July 31!)
+  const currentMonthKey = formatDate(currentCalendarDate).slice(0, 7);
+  const monthlyRecords = studyRecords.filter((item)=>item.date.startsWith(currentMonthKey));
 
   //1. check if the user is logged in, and listen for login / logout
   useEffect(() => {
@@ -318,8 +324,7 @@ function App() {
     //each day cell will call this function to render!
     //every day inside the calendar will call the renderDayCell(date of the cell)
     //info contains the date information for current cell
-    const currentDate = info.date.getFullYear()+"-"+String(info.date.getMonth()+1).padStart(2,"0")+"-"
-    + String(info.date.getDate()).padStart(2,"0");
+    const currentDate = formatDate(info.date);
     //현재 달력칸의 날짜의 studyRecords를 찾음 
     const studiedDay = studyRecords.find(item=>item.date === currentDate);  //조건에 맞는 날짜는 하나니까 find가져오면 됨
     //현재 달력칸의 날짜로 공부한 기록의 시간을 계산함 
