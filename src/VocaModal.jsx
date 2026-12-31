@@ -1,5 +1,3 @@
-import {useState} from 'react'
-
 function VocaModal({records,onClose}){
     // arrange them based on the language 
     let korean = [];

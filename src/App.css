@@ -131,6 +131,17 @@ body{
   font-size:20px;
 }
 
+.calendar-day-content{
+  min-height:100%;
+}
+
+.quiz-day-score{
+  color:#7b5e57;
+  font-size:14px;
+  line-height:1.15;
+  white-space:nowrap;
+}
+
   
 
 .modal{
@@ -457,6 +468,15 @@ body{
 }
 .quiz-language{
   font-family:"Gaegu", cursive;
+  font-size:18px;
+}
+
+.quiz-message{
+  margin:0;
+  padding:10px 14px;
+  border-radius:16px;
+  background:#fff0f5;
+  color:#6b4f4f;
   font-size:18px;
 }
 

@@ -15,7 +15,7 @@ function pickRandom(array){
     return array[Math.floor(Math.random() * array.length)];
 }
 
-function QuizModal({records, onClose}){
+function QuizModal({records, onClose, onComplete}){
     const[quizLanguage, setQuizLanguage]= useState("");
     //문제랑 보기가 다음 문제로 넘어가면 바뀌어야 하니까 useState로 하는게 자연스럽다!
     const [quiz, setQuiz] = useState(null);
@@ -26,6 +26,7 @@ function QuizModal({records, onClose}){
     const[totalQuestion, setTotalQuestion] = useState(0);
     //true if the user already got the current word wrong -> no point for this word
     const[hasMissed, setHasMissed] = useState(false);
+    const [message, setMessage] = useState("");
 
 
     
@@ -51,6 +52,7 @@ function QuizModal({records, onClose}){
         setPoint(0);
         setTotalQuestion(0);
         setHasMissed(false);
+        setMessage("");
     }
 
     function changeLanguage(language){
@@ -60,11 +62,16 @@ function QuizModal({records, onClose}){
 
     function startQuiz(){
         if(!quizLanguage){
-            alert("Please select a language first!");
+            setMessage("Please select a language first.");
             return;
         }
-        if(filteredVocas.length === 0){
-            alert(`You don't have any ${quizLanguage} vocabulary yet!`);
+        //if(filteredVocas.length <= 10){
+            //setMessage(`not enough words to generate quiz! You have ${filteredVocas.length}; 11 are needed.`);
+            //return;
+        //}
+        const uniqueMeanings = new Set(filteredVocas.map((item) => item.meaning?.trim()).filter(Boolean));
+        if(uniqueMeanings.size < 2){
+            setMessage("There aren't enough different meanings to generate answer choices. Add words with different meanings.");
             return;
         }
         resetQuiz(); //start from 0 points every time
@@ -84,12 +91,13 @@ function QuizModal({records, onClose}){
         const otherMeanings = [...new Set(
             filteredVocas
                 .filter(item=>item !== quizWord)
-                .map(item=>item.meaning)
-        )].filter(meaning=>meaning !== quizWord.meaning);
+                .map(item=>item.meaning?.trim())
+                .filter(Boolean)
+        )].filter(meaning=>meaning !== quizWord.meaning?.trim());
         const wrongMeanings = shuffle(otherMeanings).slice(0,3);
 
         //shuffle again so the correct answer isn't always the first button
-        const quizMeanings = shuffle([quizWord.meaning, ...wrongMeanings]);
+        const quizMeanings = shuffle([quizWord.meaning?.trim(), ...wrongMeanings]);
         setChoices(quizMeanings);
         setQuiz(quizWord);
         setHasMissed(false); //new word -> new chance to get the point
@@ -102,7 +110,7 @@ function QuizModal({records, onClose}){
             //only give a point if the user got it right on the first try
             const newPoint = hasMissed ? point : point + 1;
             setPoint(newPoint);
-            alert(hasMissed ? "Correct! (no point this time) 🙂" : "Correct! 🎉");
+            setMessage(hasMissed ? "Correct! (no point this time) 🙂" : "Correct! 🎉");
 
             //remove current word from the remaining vocas
             const newRemainingVocas = remainingVocas.filter(item=>item !== quiz);
@@ -112,13 +120,15 @@ function QuizModal({records, onClose}){
             if(newRemainingVocas.length>0)
                 makeQuiz(newRemainingVocas); //아직 setRemainingVocas가 실행되기 전임
             else{
-                alert(`You finished all the vocabulary!🎉\nScore : ${newPoint}/${totalQuestion}`);
-                onClose(); //close the modal after finishing the quiz
+                setMessage(`You finished all the vocabulary! 🎉 Score: ${newPoint}/${totalQuestion}`);
+                setQuiz(null);
+                setChoices([]);
+                onComplete({language: quizLanguage, score: newPoint, total: totalQuestion});
             }
         }
         else{
             setHasMissed(true);
-            alert("Try Again! 😢 (no point for this word)");
+            setMessage("Try again! 😢 (no point for this word)");
         }
     }
 
@@ -135,6 +145,7 @@ function QuizModal({records, onClose}){
                                 type="radio"
                                 name="language"
                                 value = "Korean"
+                                checked={quizLanguage === "Korean"}
                                 onChange={(e)=>changeLanguage(e.target.value)}
                             />
                             Korean
@@ -145,6 +156,7 @@ function QuizModal({records, onClose}){
                                 type = "radio"
                                 name="language"
                                 value="English"
+                                checked={quizLanguage === "English"}
                                 onChange = {(e)=>changeLanguage(e.target.value)}
                             />
                             English
@@ -155,6 +167,7 @@ function QuizModal({records, onClose}){
                                 type = "radio"
                                 name="language"
                                 value="Chinese"
+                                checked={quizLanguage === "Chinese"}
                                 onChange = {(e)=>changeLanguage(e.target.value)}
                             />
                             Chinese
@@ -165,6 +178,7 @@ function QuizModal({records, onClose}){
                                 type="radio"
                                 name="language"
                                 value="Japanese"
+                                checked={quizLanguage === "Japanese"}
                                 onChange = {(e)=>changeLanguage(e.target.value)}
                             />
                             Japanese
@@ -175,6 +189,7 @@ function QuizModal({records, onClose}){
                                 type = "radio"
                                 name="language"
                                 value="French"
+                                checked={quizLanguage === "French"}
                                 onChange = {(e)=>changeLanguage(e.target.value)}
                             />
                             French
@@ -185,12 +200,14 @@ function QuizModal({records, onClose}){
                         Start Quiz
                     </button>
 
+                    {message && <p className="quiz-message" role="status" aria-live="polite">{message}</p>}
+
                     <div className = "quiz">
     
                         <h2>{quiz?.word}</h2>
                             {choices.map((choice)=>(
                                 <button className="quiz-choice" key = {choice}
-                                onClick={()=>checkAnswer(choice)}>
+                                onClick={()=>checkAnswer(choice)} disabled={!quiz}>
                                     {choice}
                                 </button>
                             ))}

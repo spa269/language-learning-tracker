@@ -88,14 +88,26 @@ function readLocalRecords(){
   }
 }
 
+function readLocalQuizResults(userId){
+  if(!userId) return [];
+  try {
+    return JSON.parse(localStorage.getItem(`quizResults:${userId}`) || "[]");
+  } catch {
+    return [];
+  }
+}
+
 
 
 function App() {
   const [session, setSession] = useState(null); //logged-in user info (null = logged out)
   const [authChecked, setAuthChecked] = useState(false); //finished checking login status?
   const [loadedFor, setLoadedFor] = useState(null); //which user's records are loaded
+  const [saveStatus, setSaveStatus] = useState("idle");
+  const [appError, setAppError] = useState("");
   const [localRecords, setLocalRecords] = useState(readLocalRecords);
   const [studyRecords, setStudyRecords] = useState([]);
+  const [quizResults, setQuizResults] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
   // const [selectedLanguage, setSelectedLanguage] = useState(null);
   // const [selectedTime, setSelectedTime] = useState(null);
@@ -114,8 +126,15 @@ function App() {
 
   //1. check if the user is logged in, and listen for login / logout
   useEffect(() => {
-    supabase.auth.getSession().then(({data}) => {
-      setSession(data.session);
+    let ignore = false;
+    supabase.auth.getSession().then(({data, error}) => {
+      if(ignore) return;
+      if(error) setAppError(`Couldn't check your login status: ${error.message}`);
+      setSession(data?.session ?? null);
+      setAuthChecked(true);
+    }).catch((error) => {
+      if(ignore) return;
+      setAppError(`Couldn't check your login status: ${error.message}`);
       setAuthChecked(true);
     });
 
@@ -123,7 +142,10 @@ function App() {
       setSession(newSession);
     });
 
-    return () => subscription.unsubscribe(); //stop listening when App disappears
+    return () => {
+      ignore = true;
+      subscription.unsubscribe();
+    };
   }, []);
   //[] -> 맨 처음 한번만 실행
 
@@ -141,11 +163,39 @@ function App() {
       .then(({data, error}) => {
         if(ignore) return;
         if(error){
-          alert("Couldn't load your records 😢\n" + error.message);
+          setAppError(`Couldn't load your records: ${error.message}`);
           return;
         }
+        setAppError("");
         setStudyRecords(groupByDate(data));
         setLoadedFor(userId);
+      }).catch((error) => {
+        if(!ignore) setAppError(`Couldn't load your records: ${error.message}`);
+      });
+
+    return () => { ignore = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if(!userId) return;
+    let ignore = false;
+
+    supabase
+      .from("quiz_results")
+      .select("id, date, language, score, total, created_at")
+      .order("date")
+      .order("created_at")
+      .then(({data, error}) => {
+        if(ignore) return;
+        if(error){
+          setQuizResults(readLocalQuizResults(userId));
+          return;
+        }
+        const localResults = readLocalQuizResults(userId);
+        const remoteIds = new Set(data.map((result) => result.id));
+        setQuizResults([...data, ...localResults.filter((result) => !remoteIds.has(result.id))]);
+      }).catch(() => {
+        if(!ignore) setQuizResults(readLocalQuizResults(userId));
       });
 
     return () => { ignore = true; };
@@ -169,27 +219,64 @@ function App() {
 
 
   async function saveRecords(date, newRecord){ //날짜, {language:, time:, words:}
-    //1. save to the database first
-    const {data, error} = await supabase
-      .from("study_records")
-      .insert({
-        date: date,
-        language: newRecord.language,
-        minutes: newRecord.time,
-        words: newRecord.words
-      })
-      .select("id")
-      .single();
+    if(saveStatus === "saving") return;
+    setSaveStatus("saving");
+    setAppError("");
+    try {
+      const {data, error} = await supabase
+        .from("study_records")
+        .insert({
+          date: date,
+          language: newRecord.language,
+          minutes: newRecord.time,
+          words: newRecord.words
+        })
+        .select("id")
+        .single();
 
-    if(error){
-      alert("Couldn't save your record 😢\n" + error.message);
-      return; //keep the modal open so the user doesn't lose what they typed
+      if(error) throw error;
+
+      setStudyRecords(prev=>addRecordToState(prev, date, {...newRecord, id:data.id}));
+      setShowModal(false);
+    } catch(error) {
+      setAppError(`Couldn't save your record: ${error.message}`);
+    } finally {
+      setSaveStatus("idle");
     }
+  }
 
-    //2. then show it on the screen
-    setStudyRecords(prev=>addRecordToState(prev, date, {...newRecord, id:data.id}));
+  async function saveQuizResult(result){
+    const localResult = {
+      ...result,
+      date: result.date || formatDate(new Date()),
+      id: `local-${crypto.randomUUID()}`,
+      created_at: new Date().toISOString(),
+    };
+    const localResults = [...readLocalQuizResults(userId), localResult];
+    try {
+      localStorage.setItem(`quizResults:${userId}`, JSON.stringify(localResults));
+    } catch {
+      // Keep the result visible for this session even if browser storage is unavailable.
+    }
+    setQuizResults((current) => [...current, localResult]);
+    try {
+      const {data, error} = await supabase
+        .from("quiz_results")
+        .insert({date: localResult.date, language: result.language, score: result.score, total: result.total})
+        .select("id, date, language, score, total, created_at")
+        .single();
 
-    setShowModal(false); //저장 완료했으니까 모달 닫기
+      if(error) throw error;
+      const updatedLocalResults = localResults.filter((item) => item.id !== localResult.id);
+      try {
+        localStorage.setItem(`quizResults:${userId}`, JSON.stringify(updatedLocalResults));
+      } catch {
+        // Remote copy is saved; the duplicate local copy is ignored by id on next load.
+      }
+      setQuizResults((current) => current.map((item) => item.id === localResult.id ? data : item));
+    } catch {
+      // The score remains visible and saved in this browser until Supabase is available.
+    }
   }
 
   //move the old browser(localStorage) records into the logged-in account (one time)
@@ -223,9 +310,16 @@ function App() {
   }
 
   async function handleLogout(){
-    await supabase.auth.signOut();
-    setStudyRecords([]);
-    setLoadedFor(null);
+    setAppError("");
+    try {
+      const {error} = await supabase.auth.signOut();
+      if(error) throw error;
+      setStudyRecords([]);
+      setQuizResults([]);
+      setLoadedFor(null);
+    } catch(error) {
+      setAppError(`Couldn't log out: ${error.message}`);
+    }
   }
 
   function closeModal(){
@@ -251,7 +345,6 @@ function App() {
     });
 
     return totalTime;
-    console.log(totalTime);
   }
 
 
@@ -298,7 +391,6 @@ function App() {
     });
 
       return languageTimes;
-      console.log(languageTimes);
   }
 
   function makeDataforChart(languageTimes){
@@ -327,6 +419,7 @@ function App() {
     const currentDate = formatDate(info.date);
     //현재 달력칸의 날짜의 studyRecords를 찾음 
     const studiedDay = studyRecords.find(item=>item.date === currentDate);  //조건에 맞는 날짜는 하나니까 find가져오면 됨
+    const dayQuizResults = quizResults.filter((result) => result.date === currentDate);
     //현재 달력칸의 날짜로 공부한 기록의 시간을 계산함 
     let studiedTime;
  
@@ -355,13 +448,27 @@ function App() {
       }
 
       return(
-        <>
+        <div className="calendar-day-content">
           <span>{info.dayNumberText}</span>
-          <div className = "study-emoji">{emoji}</div> 
-        </>
+          <div className="study-emoji">{emoji}</div>
+          {dayQuizResults.map((result) => (
+            <div className="quiz-day-score" key={result.id} title={`${result.language} quiz`}>
+              📝 {result.score}/{result.total}
+            </div>
+          ))}
+        </div>
       );
     }
-    return info.dayNumberText; //공부 안 한 날 날짜 표기를 위해서!
+    return(
+      <div className="calendar-day-content">
+        <span>{info.dayNumberText}</span>
+        {dayQuizResults.map((result) => (
+          <div className="quiz-day-score" key={result.id} title={`${result.language} quiz`}>
+            📝 {result.score}/{result.total}
+          </div>
+        ))}
+      </div>
+    );
   }
 
 
@@ -390,6 +497,8 @@ function App() {
       </div>
 
       <h1>LinguaBloom 🌸🌱</h1>
+
+      {appError && <p className="app-error" role="alert">{appError}</p>}
 
       {localRecords.length > 0 && (
         <div className="import-banner">
@@ -480,6 +589,7 @@ function App() {
         <QuizModal 
           records = {studyRecords}
           onClose = {closeQuizModal}
+          onComplete={(result) => saveQuizResult({...result, date: formatDate(new Date())})}
         />
         </>
       )}
@@ -502,6 +612,7 @@ function App() {
           //if selectedDay exitsts -> records
           //if selectedDay not exists -> [] empty list 
           onSave={saveRecords} //부모->자식에게 함수전달할땐 onSave를 자주쓴다!!
+          isSaving={saveStatus === "saving"}
           //StudyModal.props.onSave = saveRecords;
           //StudyModal안에 onSave라는 이름으로 함수가 들어감
           onClose = {closeModal}

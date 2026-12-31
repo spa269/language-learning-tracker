@@ -1,7 +1,6 @@
 import {useState} from 'react';
 
-function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함수가 들어온다 
-    console.log("records prop:", records);
+function StudyModal({date, records, onSave, onClose, isSaving = false}){
     //여기서 onSave == saveRecords(App.jsx)
     const[language, setLanguage] = useState(null);
     const[minutes, setMinutes] = useState(0);
@@ -9,37 +8,52 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
     const[word, setWord] = useState("");
     const[meaning, setMeaning] = useState("");
     const[words, setWords] = useState([]);
+    const [formError, setFormError] = useState("");
 
-    function handleSave(){ //save버튼을 눌렀을떄 실행될 함수 
-        console.log("BUTTON CLICKED");
-        const totalMinutes = Number(hours)*60+Number(minutes);
-        const newRecord = {language:language, time:totalMinutes, words:words};
-        //새로운 공부Object를 하나 만들어서 onSave로 넣은거임 
-
-        //새로운 공부 객체를 만듬 , input값은 기본적으로 문자열이라 Number()로 감싸줌
-        console.log(newRecord);
-        onSave(date, newRecord);
-
-        //App으로 데이터를 내보내는 부분 
-        //이 날짜에 내가 저장한 {language:, time:}저장해줘! 하고 보내는것 
-        
+    function handleSave(){
+        if(!language){
+            setFormError("Please select a language.");
+            return;
+        }
+        const hourValue = Number(hours);
+        const minuteValue = Number(minutes);
+        if(!Number.isInteger(hourValue) || hourValue < 0 || !Number.isInteger(minuteValue) || minuteValue < 0 || minuteValue > 59){
+            setFormError("Enter a valid study time. Minutes must be between 0 and 59.");
+            return;
+        }
+        const totalMinutes = hourValue * 60 + minuteValue;
+        if(totalMinutes <= 0){
+            setFormError("Study time must be at least one minute.");
+            return;
+        }
+        setFormError("");
+        onSave(date, {language, time:totalMinutes, words});
     }
 
 
     function addWord(){
         if(!language){
-            alert("Please select a language first!");
+            setFormError("Please select a language before adding a word.");
             return ;
         }
+        if(!word.trim() || !meaning.trim()){
+            setFormError("Enter both a word and its meaning.");
+            return;
+        }
+        if(words.length >= 5){
+            setFormError("You can add up to five words per study session.");
+            return;
+        }
 
-        setWords([
-            ...words,
+        setWords((currentWords) => [
+            ...currentWords,
             {
                 language:language,
-                word:word,
-                meaning:meaning
+                word:word.trim(),
+                meaning:meaning.trim()
             }
         ]);
+        setFormError("");
         //clear the input box
         setWord("");
         setMeaning("");
@@ -70,7 +84,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
         <div className = "modal-overlay">
             <div className = "modal"> 
                 <h2 className = "modal-date">{date}</h2>
-                <button className = "close-button" onClick = {onClose}>
+                <button className = "close-button" onClick = {onClose} aria-label="Close study record">
                     X
                 </button>
                 <div className = "modal-content-row">
@@ -141,7 +155,9 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                     <div className="time-input">
                         <input //숫자입력창
                             type = "number"
-                            min = '0' //minimum value 
+                            min = '0'
+                            step="1"
+                            aria-label="Study hours"
                             value={hours}
                             onChange = {(e)=>setHours(e.target.value)}
                         />
@@ -151,6 +167,8 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                             type = "number"
                             min='0'
                             max='59'
+                            step="1"
+                            aria-label="Study minutes"
                             value={minutes}
                             onChange = {(e)=>setMinutes(e.target.value)}
                         />
@@ -163,6 +181,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                         <div className = "word-input">
                             <input
                                 type="text"
+                                aria-label="Word"
                                 value={word}
                                 onChange = {(e)=>setWord(e.target.value)}
                             />
@@ -172,6 +191,7 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                         <div className = "meaning-input">
                             <input
                                 type="text"
+                                aria-label="Meaning"
                                 value={meaning}
                                 onChange = {(e)=>setMeaning(e.target.value)}
                             />
@@ -180,15 +200,15 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
                     </div>
 
                     <div className ="word-save-center">
-                        <button className="word-save-button" onClick = {addWord}>
+                        <button className="word-save-button" onClick = {addWord} disabled={words.length >= 5}>
                             Add Word
                         </button>
                     </div>
 
                     <div className = "saved-words">
                         <h4>{language}</h4>
-                        {words.map((item)=>
-                            <div className = "word-row">
+                        {words.map((item, index)=>
+                            <div className = "word-row" key={`${item.word}-${index}`}>
                                 <span>{item.word}</span>
                                 
                                 <span>{item.meaning}</span>
@@ -198,8 +218,9 @@ function StudyModal({date, records, onSave,onClose}){ //onSave : saveRecords함�
 
                 </div>
 
-                <button className = "save-button" onClick = {handleSave}>
-                    Save
+                {formError && <p className="form-error" role="alert">{formError}</p>}
+                <button className = "save-button" onClick = {handleSave} disabled={isSaving}>
+                    {isSaving ? "Saving..." : "Save"}
                 </button>
             </div>
         </div>
