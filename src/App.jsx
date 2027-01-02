@@ -238,8 +238,58 @@ function App() {
 
       setStudyRecords(prev=>addRecordToState(prev, date, {...newRecord, id:data.id}));
       setShowModal(false);
+      return true;
     } catch(error) {
       setAppError(`Couldn't save your record: ${error.message}`);
+      return false;
+    } finally {
+      setSaveStatus("idle");
+    }
+  }
+
+  async function updateStudyRecord(recordId, updatedRecord){
+    if(saveStatus === "saving") return;
+    setSaveStatus("saving");
+    setAppError("");
+    try {
+      const {error} = await supabase
+        .from("study_records")
+        .update({
+          language: updatedRecord.language,
+          minutes: updatedRecord.time,
+          words: updatedRecord.words,
+        })
+        .eq("id", recordId);
+      if(error) throw error;
+
+      setStudyRecords((current) => current.map((day) => ({
+        ...day,
+        records: day.records.map((record) => record.id === recordId
+          ? {...record, ...updatedRecord}
+          : record),
+      })));
+      setShowModal(false);
+    } catch(error) {
+      setAppError(`Couldn't update your record: ${error.message}`);
+    } finally {
+      setSaveStatus("idle");
+    }
+  }
+
+  async function deleteStudyRecord(recordId){
+    if(saveStatus === "saving") return;
+    setSaveStatus("saving");
+    setAppError("");
+    try {
+      const {error} = await supabase.from("study_records").delete().eq("id", recordId);
+      if(error) throw error;
+
+      setStudyRecords((current) => current
+        .map((day) => ({...day, records: day.records.filter((record) => record.id !== recordId)}))
+        .filter((day) => day.records.length > 0));
+      setShowModal(false);
+    } catch(error) {
+      setAppError(`Couldn't delete your record: ${error.message}`);
     } finally {
       setSaveStatus("idle");
     }
@@ -277,6 +327,33 @@ function App() {
     } catch {
       // The score remains visible and saved in this browser until Supabase is available.
     }
+  }
+
+  async function updateVocabularyWord(recordId, wordIndex, updates){
+    const record = studyRecords.flatMap((day) => day.records).find((item) => item.id === recordId);
+    if(!record) throw new Error("This study record could not be found.");
+    const words = [...(record.words || [])];
+    if(!words[wordIndex]) throw new Error("This word could not be found.");
+    words[wordIndex] = {...words[wordIndex], ...updates};
+
+    const {error} = await supabase.from("study_records").update({words}).eq("id", recordId);
+    if(error) throw error;
+    setStudyRecords((current) => current.map((day) => ({
+      ...day,
+      records: day.records.map((item) => item.id === recordId ? {...item, words} : item),
+    })));
+  }
+
+  async function deleteVocabularyWord(recordId, wordIndex){
+    const record = studyRecords.flatMap((day) => day.records).find((item) => item.id === recordId);
+    if(!record) throw new Error("This study record could not be found.");
+    const words = (record.words || []).filter((_, index) => index !== wordIndex);
+    const {error} = await supabase.from("study_records").update({words}).eq("id", recordId);
+    if(error) throw error;
+    setStudyRecords((current) => current.map((day) => ({
+      ...day,
+      records: day.records.map((item) => item.id === recordId ? {...item, words} : item),
+    })));
   }
 
   //move the old browser(localStorage) records into the logged-in account (one time)
@@ -509,32 +586,9 @@ function App() {
 
       {isLoadingRecords && <p className="loading">Loading your records... 🌱</p>}
 
-      <div className = "total-study-time">
-        <h2>Total study time : {calculateHourMinute(calculateTotalStudyTime())}</h2>
-      </div>
-
-      <div className = "grow-plant">
-        <h2> Grow your Flower!</h2>
-        <p> 🌱 : 1 hour or less</p>
-        <p> 🌿 : 1 ~ 3 hours </p>
-        <p> 🌸 : More than 3 hours </p>
-      </div>
-
-
-      <div className="calendar-container">
-        <FullCalendar
-          plugins={[dayGridPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
-          dateClick={handleDateClick}
-          dayCellContent = {renderDayCell}
-          datesSet = {(dateInfo)=>{
-            setCurrentCalendarDate(dateInfo.view.currentStart);
-          }}
-        />
-      </div>
-
-      <div className = "bottom-section">
-        <div className = "stats">
+      <div className="dashboard-layout">
+        <aside className="dashboard-stats">
+          <div className="stats">
           <h2> Study Statistics 📊 </h2>
             <PieChart width={200} height={200}>
             <Pie
@@ -571,17 +625,40 @@ function App() {
               fontSize :"16px"
               }} />
           </PieChart>
-        </div>
+          </div>
+        </aside>
 
-        <div className = "voca-list">
-          <h2>Vocabulary List📓</h2>
-          <button className ="voca-generate" onClick = {()=>setShowVoca(true)}> make list </button>
-        </div>
+        <main className="dashboard-main">
+          <div className="total-study-time">
+            <h2>Total study time: {calculateHourMinute(calculateTotalStudyTime())}</h2>
+          </div>
+          <div className="grow-plant">
+            <h2>Grow your Flower!</h2>
+            <p>🌱 : 1 hour or less</p>
+            <p>🌿 : 1 ~ 3 hours</p>
+            <p>🌸 : More than 3 hours</p>
+          </div>
+          <div className="calendar-container">
+            <FullCalendar
+              plugins={[dayGridPlugin, interactionPlugin]}
+              initialView="dayGridMonth"
+              dateClick={handleDateClick}
+              dayCellContent={renderDayCell}
+              datesSet={(dateInfo) => setCurrentCalendarDate(dateInfo.view.currentStart)}
+            />
+          </div>
+        </main>
 
-        <div className = "quiz">
-          <h2> Take a Quiz!</h2>
-          <button className = "quiz-generate" onClick ={()=>setShowQuiz(true)}>take quiz</button>
-        </div>
+        <aside className="dashboard-actions">
+          <div className="voca-list">
+            <h2>Vocabulary List📓</h2>
+            <button className="voca-generate" onClick={() => setShowVoca(true)}>make list</button>
+          </div>
+          <div className="quiz">
+            <h2>Take a Quiz!</h2>
+            <button className="quiz-generate" onClick={() => setShowQuiz(true)}>take quiz</button>
+          </div>
+        </aside>
       </div>
 
       {showQuiz && (
@@ -600,6 +677,8 @@ function App() {
         <VocaModal
           records = {studyRecords}
           onClose = {closeVocaModal}
+          onUpdateWord={updateVocabularyWord}
+          onDeleteWord={deleteVocabularyWord}
         />
         </>
       )}
@@ -612,6 +691,8 @@ function App() {
           //if selectedDay exitsts -> records
           //if selectedDay not exists -> [] empty list 
           onSave={saveRecords} //부모->자식에게 함수전달할땐 onSave를 자주쓴다!!
+          onUpdateRecord={updateStudyRecord}
+          onDeleteRecord={deleteStudyRecord}
           isSaving={saveStatus === "saving"}
           //StudyModal.props.onSave = saveRecords;
           //StudyModal안에 onSave라는 이름으로 함수가 들어감

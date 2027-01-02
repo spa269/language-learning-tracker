@@ -1,14 +1,15 @@
 import {useState} from 'react';
+import WordEntryModal from './WordEntryModal';
 
-function StudyModal({date, records, onSave, onClose, isSaving = false}){
+function StudyModal({date, records, onSave, onUpdateRecord, onDeleteRecord, onClose, isSaving = false}){
     //여기서 onSave == saveRecords(App.jsx)
     const[language, setLanguage] = useState(null);
     const[minutes, setMinutes] = useState(0);
     const[hours, setHours] = useState(0);
-    const[word, setWord] = useState("");
-    const[meaning, setMeaning] = useState("");
     const[words, setWords] = useState([]);
     const [formError, setFormError] = useState("");
+    const [editingRecordId, setEditingRecordId] = useState(null);
+    const [showWordEntry, setShowWordEntry] = useState(false);
 
     function handleSave(){
         if(!language){
@@ -27,37 +28,40 @@ function StudyModal({date, records, onSave, onClose, isSaving = false}){
             return;
         }
         setFormError("");
-        onSave(date, {language, time:totalMinutes, words});
+        const recordData = {language, time:totalMinutes, words};
+        if(editingRecordId){
+            onUpdateRecord(editingRecordId, recordData);
+        } else {
+            onSave(date, recordData);
+        }
     }
 
-
-    function addWord(){
-        if(!language){
-            setFormError("Please select a language before adding a word.");
-            return ;
-        }
-        if(!word.trim() || !meaning.trim()){
-            setFormError("Enter both a word and its meaning.");
-            return;
-        }
-        if(words.length >= 5){
-            setFormError("You can add up to five words per study session.");
-            return;
-        }
-
-        setWords((currentWords) => [
-            ...currentWords,
-            {
-                language:language,
-                word:word.trim(),
-                meaning:meaning.trim()
-            }
-        ]);
+    function startEditingRecord(record){
+        setEditingRecordId(record.id);
+        setLanguage(record.language);
+        setHours(Math.floor(record.time / 60));
+        setMinutes(record.time % 60);
+        setWords(record.words || []);
         setFormError("");
-        //clear the input box
-        setWord("");
-        setMeaning("");
     }
+
+    async function deleteEditingRecord(){
+        if(!editingRecordId) return;
+        if(!window.confirm("Delete this study record? This cannot be undone.")) return;
+        await onDeleteRecord(editingRecordId);
+    }
+
+    if(showWordEntry){
+        return (
+            <WordEntryModal
+                language={language}
+                words={words}
+                onChangeWords={setWords}
+                onClose={() => setShowWordEntry(false)}
+            />
+        );
+    }
+
 // [
 //     {
 //         language: "French",
@@ -91,8 +95,9 @@ function StudyModal({date, records, onSave, onClose, isSaving = false}){
                     <div className = "saved-records">
                         <h3>📚Study Records</h3>
                         {records.map((record, index) => (
-                        <div key={index}>
+                        <div className="record-list-item" key={record.id || index}>
                             {record.language} - {record.time} min
+                            <button type="button" onClick={() => startEditingRecord(record)}>Edit record</button>
                         </div>
                     ))}
                     </div>
@@ -175,52 +180,18 @@ function StudyModal({date, records, onSave, onClose, isSaving = false}){
                         <span>m</span>
                     </div>
 
-                <h3>Top 5 words that you learned today!</h3>
-                <div className = "words-content">
-                    <div className = "word-input-section">
-                        <div className = "word-input">
-                            <input
-                                type="text"
-                                aria-label="Word"
-                                value={word}
-                                onChange = {(e)=>setWord(e.target.value)}
-                            />
-                        </div>
-                        <span>word</span>
-
-                        <div className = "meaning-input">
-                            <input
-                                type="text"
-                                aria-label="Meaning"
-                                value={meaning}
-                                onChange = {(e)=>setMeaning(e.target.value)}
-                            />
-                        </div>
-                        <span>meaning</span>
-                    </div>
-
-                    <div className ="word-save-center">
-                        <button className="word-save-button" onClick = {addWord} disabled={words.length >= 5}>
-                            Add Word
-                        </button>
-                    </div>
-
-                    <div className = "saved-words">
-                        <h4>{language}</h4>
-                        {words.map((item, index)=>
-                            <div className = "word-row" key={`${item.word}-${index}`}>
-                                <span>{item.word}</span>
-                                
-                                <span>{item.meaning}</span>
-                            </div>
-                        )}
-                    </div>
-
-                </div>
+                <section className="word-entry-launch">
+                    <h3>Vocabulary</h3>
+                    <p>{words.length} of 5 words added</p>
+                    <button type="button" className="word-save-button" onClick={() => setShowWordEntry(true)}>
+                        {words.length ? "Manage words" : "Add vocabulary"}
+                    </button>
+                </section>
 
                 {formError && <p className="form-error" role="alert">{formError}</p>}
+                {editingRecordId && <button className="delete-record-button" onClick={deleteEditingRecord} disabled={isSaving}>Delete record</button>}
                 <button className = "save-button" onClick = {handleSave} disabled={isSaving}>
-                    {isSaving ? "Saving..." : "Save"}
+                    {isSaving ? "Saving..." : editingRecordId ? "Save changes" : "Save"}
                 </button>
             </div>
         </div>
