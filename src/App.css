@@ -34,6 +34,12 @@ body{
   box-shadow:0 8px 20px rgba(0,0,0,0.06);
 }
 
+.stats-chart{
+  width:200px;
+  height:200px;
+  margin:0 auto;
+}
+
 .dashboard-layout{
   display:grid;
   grid-template-columns:220px minmax(0, 1fr) 170px;
@@ -684,6 +690,69 @@ body{
 
   .stats{
     text-align:center;
+    padding:8px;
+  }
+
+  .stats h2{
+    font-size:18px;
+  }
+
+  .stats-chart{
+    width:140px;
+    height:140px;
+    overflow:visible;
+  }
+
+  .stats-chart .recharts-wrapper{
+    transform:scale(.7);
+    transform-origin:top left;
+  }
+
+  .fc{
+    margin:12px 0;
+    padding:8px;
+    border-radius:16px;
+  }
+
+  .fc-toolbar{
+    gap:4px;
+  }
+
+  .fc-toolbar-title{
+    font-size:19px;
+  }
+
+  .fc .fc-button{
+    padding:4px 7px;
+    font-size:13px;
+  }
+
+  .fc-daygrid-day,
+  .fc-daygrid-day-frame{
+    height:58px;
+  }
+
+  .fc-daygrid-day-frame{
+    padding:2px;
+    border-radius:10px;
+  }
+
+  .fc-daygrid-day-number{
+    padding:3px;
+    font-size:12px;
+  }
+
+  .study-emoji{
+    font-size:14px;
+  }
+
+  .quiz-day-score{
+    font-size:9px;
+  }
+
+  .fc-col-header-cell{
+    padding:4px 1px;
+    font-size:12px;
   }
 }
 

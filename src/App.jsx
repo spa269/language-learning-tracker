@@ -590,6 +590,7 @@ function App() {
         <aside className="dashboard-stats">
           <div className="stats">
           <h2> Study Statistics 📊 </h2>
+          <div className="stats-chart">
             <PieChart width={200} height={200}>
             <Pie
               data={data}
@@ -625,6 +626,7 @@ function App() {
               fontSize :"16px"
               }} />
           </PieChart>
+          </div>
           </div>
         </aside>
 
